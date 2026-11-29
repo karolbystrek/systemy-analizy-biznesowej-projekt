@@ -20,9 +20,9 @@ st.set_page_config(page_title="Kawa – nowi dostawcy", page_icon="☕", layout=
 
 
 @st.cache_data
-def query(sql):
+def query(sql, params=None):
     with closing(sqlite3.connect(f"file:{DB.as_posix()}?mode=ro", uri=True)) as con:
-        return pd.read_sql(sql, con)
+        return pd.read_sql(sql, con, params=params)
 
 
 def kpi_cards(cards):
@@ -73,6 +73,18 @@ def market_overview():
     placeholder("Trend 2000–2023",
                 "Linie: łączny K1 (lewa oś) i K2 w cenach bieżących lub stałych (prawa oś), "
                 "pionowa linia = wybrany rok.", height=240)
+    st.subheader("Podgląd zintegrowanego modelu danych")
+    integrated_row = query(
+        """SELECT country, year, production_t, k1_export_t AS export_t,
+                  k2_export_value_usd, k3_usd_per_kg, k6_usd_2023_per_kg,
+                  temperature_c, precipitation_mm
+           FROM v_kpi_country_year
+           WHERE country = ? AND year = ?""",
+        (country, year),
+    )
+    st.dataframe(integrated_row, hide_index=True, width="stretch")
+    st.caption("Rekord łączy produkcję, eksport, pogodę, ceny i CPI z modelu SQLite; "
+               "pola KPI pochodzą ze wspólnego widoku SQL.")
 
 
 def supply_resilience():

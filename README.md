@@ -39,6 +39,6 @@ Aplikacja otworzy się w przeglądarce (zwykle `http://localhost:8501`). Potrzeb
 | `sql/` | schemat bazy i widoki KPI |
 | `notebooks/` | budowa bazy, jakość danych, EDA |
 | `dashboard/` | szkielet aplikacji Streamlit |
-| `docs/` | plany, raporty, porównanie narzędzi BI |
+| `docs/` | raporty, wyniki EDA, porównanie narzędzi BI; raport Części 3: `docs/raport-cw3/raport-cw3.md` |
 | `Opis_projektu_kawa.md` | opis projektu (cel, KPI, hipotezy) |
 
