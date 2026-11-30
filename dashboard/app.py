@@ -101,6 +101,32 @@ def page_header(title, caption=None):
                 st.markdown(f"**{name}** — {text}")
 
 
+def insights_box(title, bullets):
+    """Ramka z automatycznymi wnioskami (reaguje na filtry)."""
+    st.subheader(title)
+    if not bullets:
+        st.info("Za mało danych przy obecnym filtrze, żeby wyciągnąć wnioski.")
+        return
+    for b in bullets:
+        st.markdown(f"- {b}")
+
+
+def filter_label():
+    bits = [f"rok {year}", f"ceny {prices}"]
+    if regions:
+        bits.append("region: " + ", ".join(regions))
+    if species_sel:
+        bits.append("gatunek: " + ", ".join(species_sel))
+    return " · ".join(bits)
+
+
+def top_resilient(ck, n=3):
+    """Top N krajów wg K10 w bieżącym filtrze (min. 3 słabe lata, sensowny eksport)."""
+    rank = ck.dropna(subset=["k10_export_resilience_pct"]).copy()
+    rank = rank[(rank["weak_harvest_years"] >= 3) & (rank["mean_export_t"] >= MIN_EXPORT_T)]
+    return rank.sort_values(["k10_export_resilience_pct", "mean_export_t"], ascending=[False, False]).head(n)
+
+
 def kpi_cards(cards, per_row=3):
     for i in range(0, len(cards), per_row):
         chunk = cards[i : i + per_row]
@@ -163,9 +189,9 @@ with st.sidebar:
     )
     prices = st.radio("Ceny", ["bieżące", "stałe z 2023 r."], horizontal=True)
     st.divider()
-    st.markdown("**Rekomendowane dostawy**")
-    for name in RECOMMENDED:
-        st.caption(f"• {name}")
+    st.markdown("**Rekomendacje**")
+    st.caption("Top 3 wg K10 liczy się dynamicznie na stronie „Odporność dostaw” (wg filtrów).")
+    st.caption("Bazowo w projekcie: " + ", ".join(RECOMMENDED) + ".")
     st.divider()
     st.caption("Kolorystyka")
     st.markdown(
@@ -282,9 +308,61 @@ def market_overview():
     fig.update_yaxes(title_text="t", secondary_y=False)
     fig.update_yaxes(title_text="USD", secondary_y=True)
     st.plotly_chart(fig, use_container_width=True)
-    st.caption(
-        "Wartość rośnie szybciej niż ilość — ceny (i inflacja) windują K2. Filtr roku zaznaczony pionową linią."
-    )
+    st.caption("Filtr roku zaznaczony pionową linią.")
+
+    bullets = []
+    if ydf.empty or not total_k1:
+        insights_box(f"Wnioski ({filter_label()})", [])
+    else:
+        top3 = ydf.nlargest(3, "k1_export_t")
+        share3 = 100 * top3["k1_export_t"].sum() / total_k1
+        names = ", ".join(top3["country"].tolist())
+        bullets.append(
+            f"**Koncentracja:** 3 największe kraje ({names}) dają **{share3:.0f}%** eksportu w filtrze."
+        )
+        if pd.notna(k4) and pd.notna(k5):
+            if k4 < 0 and k5 < 0:
+                bullets.append(
+                    f"**Rok {year}:** wolumen **{fmt_num(k4, 'pct')}** i wartość **{fmt_num(k5, 'pct')}** "
+                    f"względem {year - 1} — rynek w filtrze się kurczy."
+                )
+            elif k4 < 0 <= k5:
+                bullets.append(
+                    f"**Rok {year}:** mniej towaru (**{fmt_num(k4, 'pct')}**), ale wyższa wartość (**{fmt_num(k5, 'pct')}**) "
+                    "— ceny rekompensują spadek ilości."
+                )
+            elif k5 < 0 <= k4:
+                bullets.append(
+                    f"**Rok {year}:** więcej towaru (**{fmt_num(k4, 'pct')}**), ale niższa wartość (**{fmt_num(k5, 'pct')}**) "
+                    "— ceny ciągną wynik w dół."
+                )
+            else:
+                bullets.append(
+                    f"**Rok {year}:** wolumen **{fmt_num(k4, 'pct')}** i wartość **{fmt_num(k5, 'pct')}** "
+                    f"względem {year - 1}."
+                )
+        if len(trend) >= 2:
+            k1_0, k1_1 = trend["k1"].iloc[0], trend["k1"].iloc[-1]
+            k2_0, k2_1 = trend["k2"].iloc[0], trend["k2"].iloc[-1]
+            if k1_0 and k2_0:
+                g1 = 100 * (k1_1 / k1_0 - 1)
+                g2 = 100 * (k2_1 / k2_0 - 1)
+                bullets.append(
+                    f"**Trend {int(trend['year'].iloc[0])}–{int(trend['year'].iloc[-1])}:** ilość **{fmt_num(g1, 'pct')}**, "
+                    f"wartość **{fmt_num(g2, 'pct')}** — "
+                    + ("wartość rośnie wyraźnie szybciej niż ilość (ceny / inflacja)." if g2 > g1 + 5
+                       else "ilość i wartość rosną podobnym tempem." if abs(g2 - g1) <= 5
+                       else "ilość rośnie szybciej niż wartość.")
+                )
+        mid = ydf[(ydf["k1_export_t"] >= MIN_EXPORT_T) & (~ydf["country"].isin(top3["country"]))]
+        mid = mid.nlargest(3, "k1_export_t")
+        if not mid.empty:
+            bullets.append(
+                "**Średni eksporterzy do rozważenia (poza top 3):** "
+                + ", ".join(f"{r.country} ({fmt_num(r.k1_export_t, 't')})" for r in mid.itertuples())
+                + "."
+            )
+        insights_box(f"Automatyczne wnioski ({filter_label()})", bullets)
 
 
 def supply_resilience():
@@ -405,10 +483,13 @@ def supply_resilience():
 """
             )
 
+    picks = top_resilient(ck, 3)
+    pick_names = set(picks["country"])
+
     with right:
         rank = ck.dropna(subset=["k10_export_resilience_pct"]).copy()
         rank = rank[rank["weak_harvest_years"] >= 3].sort_values("k10_export_resilience_pct", ascending=False)
-        rank["rekomendowany"] = rank["country"].isin(RECOMMENDED)
+        rank["rekomendowany"] = rank["country"].isin(pick_names)
         show = rank.head(20).copy()
         show["Gatunek"] = show["species"].map(SPECIES_PL)
         show["Śr. eksport [t]"] = show["mean_export_t"].round(0)
@@ -421,24 +502,35 @@ def supply_resilience():
         show = show[["country", "Gatunek", "Śr. eksport [t]", "K10 [%]", "Słabe lata", "K8 [%]", "K9 °C", "K7 r", "Rec."]]
         show = show.rename(columns={"country": "Kraj"})
         st.markdown("**Ranking dostawców** (K10, min. 3 słabe lata, eksport ≥ 1 tys. t/rok)")
-        st.caption("Zielone w kolumnie Rec. = rekomendowane (Ethiopia, Colombia, Brazil).")
+        st.caption("Kolumna Rec. = kraj w top 3 odporności przy **obecnym filtrze**.")
         st.dataframe(show, hide_index=True, height=440, width="stretch")
 
-    st.subheader("3 rekomendowane kraje")
-    cols = st.columns(3)
-    for col, name in zip(cols, RECOMMENDED):
-        row = country_kpi[country_kpi["country"] == name].iloc[0]
-        with col:
-            st.markdown(f"**{name}** ({SPECIES_PL.get(row['species'], '?')})")
-            st.write(
-                f"K10: **{fmt_num(row['k10_export_resilience_pct'], 'pct')}** · "
-                f"śr. eksport: {fmt_num(row['mean_export_t'], 't')} · "
-                f"słabe lata: {int(row['weak_harvest_years'])}"
+    st.subheader(f"3 rekomendowane kraje (filtr: {filter_label()})")
+    if picks.empty:
+        st.info("Przy tym filtrze nie ma krajów z ≥ 3 słabymi latami i eksportem ≥ 1 tys. t/rok.")
+    else:
+        cols = st.columns(len(picks))
+        for col, row in zip(cols, picks.itertuples()):
+            with col:
+                st.markdown(f"**{row.country}** ({SPECIES_PL.get(row.species, '?')})")
+                st.write(
+                    f"K10: **{fmt_num(row.k10_export_resilience_pct, 'pct')}** · "
+                    f"śr. eksport: {fmt_num(row.mean_export_t, 't')} · "
+                    f"słabe lata: {int(row.weak_harvest_years)}"
+                )
+        bullets = [
+            "Kryterium: najlepsze **K10** w filtrze, przy ≥ 3 latach słabych zbiorów i średnim eksporcie ≥ 1 tys. t/rok.",
+            f"Mediana K10 w filtrze: **{fmt_num(k10_med, 'pct')}** — "
+            + ("wybrane kraje są wyraźnie odporniejsze niż typowy kraj w filtrze."
+               if picks["k10_export_resilience_pct"].iloc[0] > (k10_med if pd.notna(k10_med) else -999)
+               else "różnice w filtrze są niewielkie."),
+        ]
+        if set(picks["country"]) != set(RECOMMENDED):
+            bullets.append(
+                f"Na całym rynku (bez wąskiego filtra) w raporcie wskazywaliśmy: "
+                + ", ".join(RECOMMENDED) + "."
             )
-    st.caption(
-        "Kryterium: wśród dużych eksporterów najlepsza odporność eksportu (K10) przy ≥ 3 latach słabych zbiorów. "
-        "Etiopia utrzymuje eksport mimo spadków zbiorów; Kolumbia i Brazylia spadają łagodnie wobec Wietnamu/Peru."
-    )
+        insights_box("Dlaczego właśnie te kraje", bullets)
 
 
 def unit_value():
@@ -547,6 +639,53 @@ def unit_value():
         )
         st.plotly_chart(fig, use_container_width=True)
         st.caption("Słupki: efekt ilości i efekt ceny (sumują się do zmiany K2). Zielony = wzrost, czerwony = spadek.")
+
+    bullets = []
+    if pd.notna(ratio):
+        if ratio >= 110:
+            bullets.append(
+                f"W **{year}** kraj sprzedaje **drożej** niż cena światowa gatunku "
+                f"({fmt_num(ratio, 'plain')}% ceny) — segment premium / niszowy."
+            )
+        elif ratio <= 80:
+            bullets.append(
+                f"W **{year}** kraj sprzedaje **taniej** niż cena światowa "
+                f"({fmt_num(ratio, 'plain')}% ceny) — warto sprawdzić jakość danych lub pozycję negocjacyjną."
+            )
+        else:
+            bullets.append(
+                f"W **{year}** wartość za kg jest **blisko** ceny światowej ({fmt_num(ratio, 'plain')}% ceny)."
+            )
+    pair = cdf.dropna(subset=[ucol, rcol])
+    if len(pair) >= 5:
+        corr = pair[ucol].corr(pair[rcol])  # Pearson — bez scipy
+        if pd.notna(corr):
+            bullets.append(
+                f"W latach 2000–2023 wartość za kg **{'mocno' if corr >= 0.8 else 'umiarkowanie' if corr >= 0.5 else 'słabo'}** "
+                f"podąża za ceną światową (korelacja **{corr:.2f}**)."
+            )
+    if not m1.empty:
+        vol = m1["value_change_volume_effect_usd"].abs().sum()
+        pri = m1["value_change_price_effect_usd"].abs().sum()
+        if vol + pri > 0:
+            share_p = 100 * pri / (vol + pri)
+            bullets.append(
+                f"Zmiany wartości eksportu wynikają głównie z **{'ceny' if share_p >= 55 else 'ilości' if share_p <= 45 else 'ceny i ilości po równo'}** "
+                f"(udział efektu ceny w |M1|: **{share_p:.0f}%**)."
+            )
+        y_m1 = m1[m1["year"] == year]
+        if not y_m1.empty:
+            vv = y_m1["value_change_volume_effect_usd"].iloc[0]
+            pp = y_m1["value_change_price_effect_usd"].iloc[0]
+            bullets.append(
+                f"W **{year}**: efekt ilości **{fmt_num(vv, 'usd')}**, efekt ceny **{fmt_num(pp, 'usd')}**."
+            )
+    n_weak = int((cdf["production_yoy_pct"] < -10).sum())
+    bullets.append(
+        f"Lata ze spadkiem zbiorów > 10%: **{n_weak}** "
+        f"(zaznaczone żółtym na wykresie) — sprawdź, czy wtedy spada też eksport (strona Odporność)."
+    )
+    insights_box(f"Automatyczne wnioski — {country} ({filter_label()})", bullets)
 
 
 st.navigation(
