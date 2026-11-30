@@ -1,0 +1,512 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Zbiory i wartość eksportu kawy – prezentacja</title>
+  <style>
+    :root {
+      --bg: #F7F3EF;
+      --ink: #2C211C;
+      --muted: #6B5E57;
+      --brown: #5D4037;
+      --accent: #8D6E63;
+      --card: #FFFFFF;
+      --line: #D7CCC8;
+      --ok: #2E7D32;
+      --warn: #C62828;
+    }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; margin: 0; }
+    body {
+      font-family: "Segoe UI", "Trebuchet MS", sans-serif;
+      color: var(--ink);
+      overflow: hidden;
+      background: #2C211C;
+    }
+    /* Tło ze ziaren — zawsze pod slajdami */
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      background:
+        linear-gradient(180deg, rgba(44,33,28,.35), rgba(44,33,28,.55)),
+        url("img/kawa-zdjecie.webp") center / cover no-repeat;
+      transform: scale(1.02);
+    }
+    .deck { height: 100%; position: relative; z-index: 1; }
+    .slide {
+      display: none;
+      height: 100%;
+      padding: 4.5vh 6vw 8vh;
+      flex-direction: column;
+      justify-content: center;
+      gap: 1.2rem;
+      max-width: 1200px;
+      margin: 0 auto;
+      position: relative;
+    }
+    .slide.active { display: flex; }
+    /* Treść na jasnym „szkle”, żeby tekst był czytelny mimo ziaren w tle */
+    .slide:not(.titlepage)::before {
+      content: "";
+      position: absolute;
+      inset: 2.5vh 3vw 7.5vh;
+      background: rgba(247, 243, 239, 0.92);
+      border: 1px solid rgba(215, 204, 200, 0.85);
+      border-radius: 22px;
+      box-shadow: 0 16px 40px rgba(20, 12, 8, 0.28);
+      z-index: -1;
+      backdrop-filter: blur(2px);
+    }
+    .slide.titlepage {
+      text-align: center;
+      align-items: center;
+      max-width: none;
+      padding: 0;
+    }
+    .titlepage .hero-panel {
+      background: rgba(247, 243, 239, 0.9);
+      border: 1px solid rgba(255,255,255,.35);
+      border-radius: 24px;
+      padding: 2.4rem 2.6rem 2rem;
+      max-width: 44rem;
+      box-shadow: 0 20px 50px rgba(20, 12, 8, 0.35);
+      backdrop-filter: blur(4px);
+    }
+    .titlepage .kicker { color: var(--brown); }
+    .titlepage .lead { margin: 0 auto; }
+    h1 { font-size: clamp(1.8rem, 4vw, 3rem); color: var(--brown); margin: 0; line-height: 1.15; }
+    h2 { font-size: clamp(1.4rem, 2.8vw, 2.1rem); color: var(--brown); margin: 0 0 .2rem; }
+    h3 { font-size: 1.1rem; color: var(--accent); margin: 0 0 .4rem; }
+    p, li { font-size: clamp(.95rem, 1.35vw, 1.15rem); line-height: 1.45; color: var(--ink); }
+    .lead { font-size: clamp(1.05rem, 1.7vw, 1.35rem); color: var(--muted); max-width: 42rem; }
+    .meta { color: var(--muted); font-size: .95rem; }
+    .kicker {
+      text-transform: uppercase; letter-spacing: .08em; font-size: .75rem;
+      color: var(--accent); font-weight: 700;
+    }
+    ul { margin: .2rem 0 0; padding-left: 1.2rem; }
+    li { margin: .35rem 0; }
+    .grid { display: grid; gap: 1rem; }
+    .grid-2 { grid-template-columns: 1.1fr .9fr; }
+    .grid-3 { grid-template-columns: repeat(3, 1fr); }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 1rem 1.1rem;
+      box-shadow: 0 8px 24px rgba(44,33,28,.06);
+    }
+    .card strong { color: var(--brown); }
+    .shot {
+      width: 100%;
+      height: auto;
+      max-height: none;
+      object-fit: contain;
+      object-position: top center;
+      border-radius: 12px;
+      border: 1px solid var(--line);
+      box-shadow: 0 10px 28px rgba(44,33,28,.08);
+      background: #fff;
+      display: block;
+    }
+    .slide-dash {
+      justify-content: flex-start;
+      overflow: auto;
+      padding-top: 3vh;
+      gap: .7rem;
+    }
+    .slide-dash h2 { margin-bottom: 0; }
+    .dash-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1.55fr) minmax(220px, .7fr);
+      gap: 1rem;
+      align-items: start;
+      width: 100%;
+    }
+    .dash-layout .shot-wrap {
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: .4rem;
+      max-height: calc(100vh - 12rem);
+      overflow: auto;
+    }
+    .dash-layout .shot {
+      box-shadow: none;
+      border: 0;
+      border-radius: 8px;
+    }
+    .dash-layout .card { font-size: .95rem; }
+    .dash-layout .card p, .dash-layout .card li { font-size: .92rem; }
+    @media (max-width: 980px) {
+      .dash-layout { grid-template-columns: 1fr; }
+      .dash-layout .shot-wrap { max-height: none; }
+    }
+    .pill {
+      display: inline-block; background: #EFEBE9; color: var(--brown);
+      border-radius: 999px; padding: .2rem .7rem; font-size: .85rem; margin: .15rem .2rem 0 0;
+    }
+    .big-num { font-size: 1.6rem; font-weight: 700; color: var(--brown); }
+    .nav {
+      position: fixed; left: 0; right: 0; bottom: 0; z-index: 5;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: .7rem 1.2rem; background: rgba(247,243,239,.94);
+      border-top: 1px solid var(--line); backdrop-filter: blur(6px);
+      font-size: .9rem; color: var(--muted);
+    }
+    .nav button {
+      border: 1px solid var(--line); background: #fff; color: var(--brown);
+      border-radius: 999px; padding: .45rem 1rem; cursor: pointer; font: inherit;
+    }
+    .nav button:hover { background: #EFEBE9; }
+    .dots { display: flex; gap: .35rem; flex-wrap: wrap; justify-content: center; }
+    .dot {
+      width: .55rem; height: .55rem; border-radius: 50%; background: #CABBBA; border: 0; padding: 0; cursor: pointer;
+    }
+    .dot.on { background: var(--brown); }
+    .hint { font-size: .8rem; }
+    table { width: 100%; border-collapse: collapse; font-size: .95rem; }
+    th, td { border: 1px solid var(--line); padding: .45rem .55rem; text-align: left; vertical-align: top; }
+    th { background: #EFEBE9; color: var(--brown); }
+    @media (max-width: 900px) {
+      .grid-2, .grid-3 { grid-template-columns: 1fr; }
+      .slide { padding-top: 3vh; justify-content: flex-start; overflow: auto; }
+    }
+  </style>
+</head>
+<body>
+<div class="deck" id="deck">
+
+  <!-- 1 -->
+  <section class="slide titlepage active">
+    <div class="hero-panel">
+      <div class="kicker">Systemy Analizy Biznesowej</div>
+      <h1>Zbiory i wartość eksportu kawy</h1>
+      <p class="lead">Dashboard i rekomendacje dostawców zielonej kawy dla polskich hurtowni</p>
+      <div style="margin-top:1rem">
+        <span class="pill">51 krajów</span>
+        <span class="pill">lata 2000–2023</span>
+        <span class="pill">Streamlit + SQLite</span>
+      </div>
+      <p class="meta" style="margin-top:1rem">Karol Bystrek · Mateusz Bielówka · Patryk Chamera · Olaf Grykałowski</p>
+    </div>
+  </section>
+
+  <!-- 2 -->
+  <section class="slide">
+    <div class="kicker">Problem biznesowy</div>
+    <h2>Po co ten projekt?</h2>
+    <div class="grid grid-2">
+      <div class="card">
+        <h3>Klient</h3>
+        <p>Hurtownia zielonej kawy zaopatruje polskie palarnie.</p>
+        <p>Chce wiedzieć, <strong>gdzie szukać dodatkowych dostawców</strong>, gdy u dotychczasowych krajów będą słabe zbiory — kto ma sensowną skalę eksportu i potrafi utrzymać dostawy w trudnym roku.</p>
+      </div>
+      <div class="card">
+        <h3>Co dostarczamy</h3>
+        <ul>
+          <li>porównanie eksportu i wartości za kg w 51 krajach,</li>
+          <li>wskaźnik <strong>odporności eksportu (K10)</strong> przy spadku zbiorów &gt; 10%,</li>
+          <li><strong>3 kraje</strong> warte dalszego poszukiwania dostawców,</li>
+          <li>dashboard w Streamlit.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3 -->
+  <section class="slide">
+    <div class="kicker">Źródła danych</div>
+    <h2>Skąd wzięliśmy dane?</h2>
+    <div class="grid grid-2">
+      <div class="card">
+        <ul>
+          <li><strong>FAO</strong> — zbiory i eksport zielonej kawy</li>
+          <li><strong>Bank Światowy</strong> — pogoda (ERA5), ceny arabiki/robusy, inflacja USA (CPI)</li>
+          <li><strong>ICO / USDA</strong> — dominujący gatunek w kraju</li>
+        </ul>
+        <p>Łączymy po <strong>kraju + roku</strong> (kody ISO3 / M49, nie po nazwach).</p>
+      </div>
+      <div class="card">
+        <h3>Jak przygotowaliśmy</h3>
+        <ul>
+          <li>czyszczenie i łączenie w Pythonie,</li>
+          <li>jeden model w <strong>SQLite</strong> (`coffee.db`),</li>
+          <li>KPI w widokach SQL</li>
+          <li>51 krajów z pełnymi danymi = <strong>89%</strong> światowego eksportu (2023).</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4 -->
+  <section class="slide">
+    <div class="kicker">KPI</div>
+    <h2>Jakie wskaźniki są ważne?</h2>
+    <div class="grid grid-3">
+      <div class="card"><strong>K1–K3</strong><p>Ile wyeksportowano, za ile łącznie i ile wychodzi <em>za kilogram</em>.</p></div>
+      <div class="card"><strong>K4–K6</strong><p>Zmiany rok do roku oraz wartość za kg <em>bez inflacji</em> (ceny z 2023 r.).</p></div>
+      <div class="card"><strong>K10</strong><p>Jak zachowuje się eksport, gdy zbiory spadną o ponad 10%. <strong>Główne kryterium wyboru dostawcy.</strong></p></div>
+    </div>
+    <div class="card">
+      <p><strong>Jak to rozumieć?</strong> duży eksport (K1) mówi o skali. K10 mówi, czy kraj <em>dalej wysyła kawę</em>, gdy ma słaby rok na plantacjach. K7–K9 (pogoda) są tylko tłem - nie decydują o rekomendacji.</p>
+    </div>
+  </section>
+
+  <!-- 5a -->
+  <section class="slide slide-dash">
+    <div class="kicker">Dashboard 1/3</div>
+    <h2>Przegląd rynku</h2>
+    <div class="dash-layout">
+      <div class="shot-wrap">
+        <img class="shot" src="img/ui_przeglad.png" alt="Przegląd rynku">
+      </div>
+      <div class="card">
+        <h3>Co widać?</h3>
+        <ul>
+          <li>karty K1–K6 dla wybranego roku i filtrów,</li>
+          <li>mapę i ranking największych eksporterów,</li>
+          <li>trend ilości i wartości od 2000 r.</li>
+        </ul>
+        <h3>Dlaczego ważne?</h3>
+        <p>Pokazuje, <strong>gdzie w ogóle jest kawa na rynku</strong> i jak bardzo rynek jest skoncentrowany.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5b -->
+  <section class="slide slide-dash">
+    <div class="kicker">Dashboard 2/3</div>
+    <h2>Odporność dostaw</h2>
+    <div class="dash-layout">
+      <div class="shot-wrap">
+        <img class="shot" src="img/ui_odpornosc.png" alt="Odporność dostaw">
+      </div>
+      <div class="card">
+        <h3>Co widać?</h3>
+        <ul>
+          <li>związek: spadek zbiorów ↔ zmiana eksportu,</li>
+          <li>ranking krajów wg <strong>K10</strong>,</li>
+          <li><strong>3 rekomendowane kraje</strong> liczone z filtrów.</li>
+        </ul>
+        <h3>Dlaczego ważne?</h3>
+        <p>To odpowiedź na pytanie klienta: <em>kto nadal dostarcza, gdy zbiory są słabe?</em></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5c -->
+  <section class="slide slide-dash">
+    <div class="kicker">Dashboard 3/3</div>
+    <h2>Wartość za kg</h2>
+    <div class="dash-layout">
+      <div class="shot-wrap">
+        <img class="shot" src="img/ui_wartosc.png" alt="Wartość za kg">
+      </div>
+      <div class="card">
+        <h3>Co widać?</h3>
+        <ul>
+          <li>cenę kraju na tle ceny światowej arabiki/robusy,</li>
+          <li>czy wzrost wartości to efekt <strong>ilości</strong>, czy <strong>ceny</strong> (M1).</li>
+        </ul>
+        <h3>Dlaczego ważne?</h3>
+        <p>Pomaga ocenić, czy kraj jest drogi względem rynku — przydatne przy negocjacjach.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6 hipotezy -->
+  <section class="slide">
+    <div class="kicker">Hipotezy</div>
+    <h2>Co sprawdzaliśmy w danych?</h2>
+    <div class="grid grid-3">
+      <div class="card">
+        <h3>H1 — zbiory → eksport</h3>
+        <p>Gdy zbiory spadną o ponad <strong>10%</strong> rok do roku, eksport w tym samym roku też spada mocniej niż w zwykłych latach.</p>
+        <p class="meta">Po co: czy słaby rok na plantacji widać od razu w dostawach.</p>
+      </div>
+      <div class="card">
+        <h3>H2 — cena ratuje wartość</h3>
+        <p>Gdy spada <em>ilość</em> eksportu, wyższa cena za kg ma sprawić, że <strong>wartość</strong> eksportu (w cenach stałych) i tak nie maleje — w co najmniej połowie przypadków.</p>
+        <p class="meta">Po co: czy droższa kawa „rekompensuje” mniejszy wolumen.</p>
+      </div>
+      <div class="card">
+        <h3>H3 — pogoda → plon</h3>
+        <p>Gdy pogoda odbiega od typowej dla kraju, plon jest przeciętnie gorszy niż w latach „w normie”.</p>
+        <p class="meta">Po co: czy pogodę da się użyć jako sygnał ryzyka zbiorów.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 7 wnioski + hipotezy -->
+  <section class="slide">
+    <div class="kicker">Wnioski</div>
+    <h2>Wyniki hipotez</h2>
+    <div class="grid grid-3">
+      <div class="card">
+        <h3>H1 — <span style="color:#2E7D32">potwierdzona</span></h3>
+        <p>Przy spadku zbiorów &gt; 10% mediana zmiany eksportu to ok. <strong>−12,8%</strong>, a w pozostałych latach ok. <strong>+1,7%</strong>.</p>
+        <p><strong>Dlaczego to ważne:</strong> słabe zbiory naprawdę grożą mniejszymi dostawami — stąd potrzeba wskaźnika odporności <strong>K10</strong>.</p>
+      </div>
+      <div class="card">
+        <h3>H2 — <span style="color:#C62828">niepotwierdzona</span></h3>
+        <p>Wyższa cena „ratuje” wartość eksportu tylko w ok. <strong>21%</strong> przypadków spadku ilości (cel: ≥ 50%).</p>
+        <p><strong>Dlaczego:</strong> zwykle spada i ilość, i wartość — hurtownia nie może liczyć, że sama cena uratuje kontrakt.</p>
+      </div>
+      <div class="card">
+        <h3>H3 — <span style="color:#C62828">niepotwierdzona</span></h3>
+        <p>Odchylenie plonu od trendu jest praktycznie takie samo w latach „w normie” i poza normą (~0,1%).</p>
+        <p><strong>Dlaczego:</strong> mamy pogodę jako <em>średnią kraju</em>, a kawa rośnie w górach — sygnał jest za gruby. Pogoda = tło, nie kryterium wyboru.</p>
+      </div>
+    </div>
+    <div class="card">
+      <p><strong>Dodatkowo z danych:</strong> rynek jest skoncentrowany (kilka krajów = większość eksportu); wartość rośnie szybciej niż ilość (ceny + inflacja); K10 lepiej wybiera dostawcę niż sam duży wolumen.</p>
+    </div>
+  </section>
+
+  <!-- 8 ciekawostki -->
+  <section class="slide">
+    <div class="kicker">Ciekawostki z analizy</div>
+    <h2>Co zaskoczyło nas w danych?</h2>
+    <div class="grid grid-2">
+      <div class="card">
+        <ul>
+          <li><strong>USA = reeksporter.</strong> Sprzedają ok. <strong>12,8×</strong> więcej kawy, niż zbierają — to nie „kraj plantacji”, tylko handel. Wyłączyliśmy je z rekomendacji dostawców.</li>
+          <li><strong>Pogoda w górach ≠ średnia kraju.</strong> Optimum z literatury (DaMatta &amp; Ramalho: chłodniej / bardziej „górsko”) prawie nigdy nie pasuje do średniej krajowej — w 26/29 krajów arabiki ani razu. Dlatego K8/K9 liczymy względem <em>normy kraju 1991–2020</em>, nie optimum literaturowego.</li>
+          <li><strong>Inflacja „zjada” wzrost cen.</strong> Średnia wartość za kg wzrosła nominalnie o ~161%, a w cenach stałych tylko o ~68% — ok. <strong>58%</strong> wzrostu to inflacja. Stąd KPI <strong>K6</strong> i przełącznik cen bieżących / stałych.</li>
+          <li><strong>22–44%</strong> wartości z FAO to szacunki (flagi E/I), nie oficjalne pomiary — ostrożność przy skrajnych liczbach.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <ul>
+          <li><strong>Dziwnie drogie kraje.</strong> Np. Jamajka ~8× cena światowa arabiki — to kawa premium <em>Blue Mountain</em> (certyfikowany region górski), nie typowa kawa do polskich palarni. W Azji bywają też ekstremalne niszówki typu <em>kopi luwak</em> (kawa po przejściu przez układ pokarmowy łaskuna) — w detalu nawet setki–tysiące USD/kg. Takie rekordy traktujemy jako <strong>outliery</strong>: szukamy klasycznej zielonej kawy dla polskiego rynku.</li>
+          <li><strong>Dziwnie tanie kraje.</strong> Np. Timor Wschodni, Togo, Gwinea ~25–34% ceny światowej — podejrzane / możliwe błędy FAO; oznaczamy, nie „naprawiamy” automatycznie.</li>
+          <li><strong>Małe kraje = dzikie %.</strong> 8 najmniejszych eksporterów (&lt; 1 tys. t/rok) to 0,01% wolumenu, ale większość skoków ±50% r/r — stąd próg w analizie zmian.</li>
+          <li><strong>Cena za kg bywa myląca.</strong> W typowym kraju to ok. <strong>2–3 USD/kg</strong>. W danych pojawiają się też skrajności (prawie za darmo albo kilkadziesiąt–ponad 100 USD/kg) — to wyjątki albo błędy, nie „normalna” kawa dla hurtowni.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- 9 -->
+  <section class="slide">
+    <div class="kicker">Rekomendacje</div>
+    <h2>3 kraje do dalszych poszukiwań</h2>
+    <div class="card">
+      <table>
+        <thead>
+          <tr><th>Kraj</th><th>K10</th><th>Skala</th><th>Dlaczego</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><strong>Ethiopia</strong></td><td>+7,5%</td><td>~187 tys. t/rok</td><td>Przy słabych zbiorach eksport zwykle się utrzymuje lub rośnie</td></tr>
+          <tr><td><strong>Colombia</strong></td><td>−1,0%</td><td>~597 tys. t/rok</td><td>Duża skala, eksport prawie stabilny w trudnych latach</td></tr>
+          <tr><td><strong>Brazil</strong></td><td>−3,8%</td><td>~1,7 mln t/rok</td><td>Największy eksporter; spadek łagodniejszy niż u wielu konkurentów</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="meta">Kryterium: duży eksporter + ≥ 3 lata słabych zbiorów + najlepsze K10. Dashboard może przeliczyć top 3 także dla wybranego regionu/gatunku.</p>
+  </section>
+
+  <!-- 8 -->
+  <section class="slide">
+    <div class="kicker">Ograniczenia</div>
+    <h2>Czego dashboard jeszcze nie rozstrzyga?</h2>
+    <div class="grid grid-2">
+      <div class="card">
+        <h3>Patrzymy na kraj, nie na kontener</h3>
+        <ul>
+          <li>Widzimy eksport całego kraju — nie wiemy, <strong>który eksporter</strong>, jaki grade ziarna ani czy kawa idzie prosto do Europy.</li>
+          <li>Nie liczymy <strong>logistyki</strong>: fracht morski, czas w drodze, opóźnienia w porcie, cła, magazyn w PL.</li>
+          <li>Nie mamy umów, MOQ, terminów płatności ani reputacji dostawcy — to decyzja handlowa po analizie.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>Cena w FAO ≠ cena dla hurtowni</h3>
+        <ul>
+          <li>Wartość za kg to średnia z handlu międzynarodowego, nie oferta „dla Was z dostawą do Polski”.</li>
+          <li><strong>Reeksporterzy</strong> (np. USA, czasem kraje UE) dokładają marżę i koszty przeładunku — kawa „z USA” bywa droższa niż z kraju plantacji, mimo że ziarno stamtąd nie pochodzi.</li>
+          <li>Ryzyko polityczne, wojny, susza lokalna czy strajk w porcie nie mieszczą się w naszych KPI — K10 łapie tylko historię wolumenu.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- 9 -->
+  <section class="slide">
+    <div class="kicker">Technologie</div>
+    <h2>Czego użyliśmy w projekcie?</h2>
+    <div class="grid grid-3">
+      <div class="card">
+        <h3>Dane</h3>
+        <ul>
+          <li><strong>Python</strong> + pandas — pobranie, czyszczenie, łączenie źródeł</li>
+          <li><strong>SQLite</strong> — jedna baza `coffee.db`</li>
+          <li><strong>SQL</strong> — schemat i widoki KPI</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>Analiza</h3>
+        <ul>
+          <li><strong>Jupyter</strong> — EDA, jakość danych, hipotezy</li>
+          <li>te same wzory KPI w SQL co później na dashboardzie</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>Dashboard i dokumenty</h3>
+        <ul>
+          <li><strong>Streamlit</strong> — aplikacja z filtrami (3 strony)</li>
+          <li><strong>Plotly</strong> — wykresy interaktywne</li>
+          <li><strong>Markdown → PDF</strong> — raporty; prezentacja w HTML</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<div class="nav">
+  <button type="button" id="prev">← Wstecz</button>
+  <div>
+    <div class="dots" id="dots"></div>
+    <div class="hint" style="text-align:center;margin-top:.25rem">Strzałki / spacja · kliknij kropkę</div>
+  </div>
+  <div><span id="counter">1</span> / <span id="total"></span>
+    <button type="button" id="next" style="margin-left:.6rem">Dalej →</button>
+  </div>
+</div>
+
+<script>
+  const slides = [...document.querySelectorAll(".slide")];
+  const dots = document.getElementById("dots");
+  const counter = document.getElementById("counter");
+  const total = document.getElementById("total");
+  let i = 0;
+  total.textContent = slides.length;
+  slides.forEach((_, idx) => {
+    const b = document.createElement("button");
+    b.className = "dot" + (idx === 0 ? " on" : "");
+    b.type = "button";
+    b.setAttribute("aria-label", "Slajd " + (idx + 1));
+    b.onclick = () => show(idx);
+    dots.appendChild(b);
+  });
+  function show(n) {
+    i = (n + slides.length) % slides.length;
+    slides.forEach((s, idx) => s.classList.toggle("active", idx === i));
+    [...dots.children].forEach((d, idx) => d.classList.toggle("on", idx === i));
+    counter.textContent = i + 1;
+  }
+  document.getElementById("prev").onclick = () => show(i - 1);
+  document.getElementById("next").onclick = () => show(i + 1);
+  document.addEventListener("keydown", (e) => {
+    if (["ArrowRight", "PageDown", " "].includes(e.key)) { e.preventDefault(); show(i + 1); }
+    if (["ArrowLeft", "PageUp"].includes(e.key)) { e.preventDefault(); show(i - 1); }
+    if (e.key === "Home") show(0);
+    if (e.key === "End") show(slides.length - 1);
+  });
+</script>
+</body>
+</html>
