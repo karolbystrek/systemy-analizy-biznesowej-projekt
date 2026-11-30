@@ -13,50 +13,73 @@ Pierwsza działająca wersja dashboardu odpowiadająca na trzy pytania hurtowni 
 
 | Strona | Pytanie klienta | Główne elementy |
 |---|---|---|
-| Przegląd rynku | Gdzie szukać dostawców? | K1–K6, mapa bąbelkowa, ranking top 10, trend 2000–2023 |
-| Odporność dostaw | Które kraje trzymają eksport przy słabych zbiorach? | K10/K7–K9, scatter zbiory–eksport, ranking K10, 3 rekomendacje |
-| Wartość za kg | Jak zmieniała się wartość za kg? | K3/K6 vs cena światowa, rozkład M1 (ilość vs cena) |
+| Przegląd rynku | Gdzie szukać dostawców? | K1–K6, mapa, ranking top 10, trend, **automatyczne wnioski** |
+| Odporność dostaw | Które kraje trzymają eksport przy słabych zbiorach? | K10/K7–K9, scatter (±80%), ranking K10, **top 3 dynamiczne wg filtrów** |
+| Wartość za kg | Jak zmieniała się wartość za kg? | K3/K6 vs cena światowa, M1, **automatyczne wnioski dla kraju** |
 
-Filtry wspólne: rok, region, gatunek, kraj, ceny bieżące / stałe z 2023 r.
+Filtry wspólne: rok, region, gatunek, kraj, ceny bieżące / stałe z 2023 r.  
+Pomoc KPI: przycisk **„❓ Co oznaczają KPI?”** na każdej stronie.
 
-## 3. Wizualizacje (roli i interpretacja)
+## 3. Screeny UI Streamlit (3 strony)
 
-### 3.1 Ranking eksporterów (porównanie)
+### 3.1 Przegląd rynku
+
+![UI – przegląd rynku](img/ui_przeglad.png)
+
+KPI z liczbami, mapa/ranking, filtry w sidebarze.
+
+### 3.2 Odporność dostaw
+
+![UI – odporność dostaw](img/ui_odpornosc.png)
+
+Scatter zbiory–eksport (oś ±80%), ranking K10, rekomendacje liczone z filtra.
+
+### 3.3 Wartość za kg
+
+![UI – wartość za kg](img/ui_wartosc.png)
+
+Porównanie K3 z ceną światową i rozkład M1 dla wybranego kraju.
+
+## 4. Wybrane wizualizacje (interpretacja)
+
+### 4.1 Ranking eksporterów
 
 ![Ranking top 10](img/01_ranking.png)
 
 **Co widać:** Brazylia i Wietnam dominują wolumen; rynek jest skoncentrowany.  
-**Dla hurtowni:** top 3 to duża skala, ale warto patrzeć też na średnich eksporterów z lepszą odpornością dostaw.
+**Dla hurtowni:** top 3 = duża skala; warto też patrzeć na średnich eksporterów z lepszą odpornością (K10).
 
-### 3.2 Trend wolumenu i wartości
+### 4.2 Trend wolumenu i wartości
 
 ![Trend](img/02_trend.png)
 
 **Co widać:** wartość w cenach stałych rośnie szybciej niż ilość.  
-**Wniosek:** zmiany K2 wynikają mocno z cen (i inflacji), nie tylko z wolumenu — stąd KPI K6 i przełącznik cen.
+**Wniosek:** zmiany K2 wynikają mocno z cen (i inflacji) — stąd K6 i przełącznik cen.
 
-### 3.3 Zbiory a eksport (scatter)
+### 4.3 Zbiory a eksport (scatter, oś ±80%)
 
 ![Scatter](img/03_scatter.png)
 
-**Co widać:** przy spadku zbiorów > 10% eksport zwykle też spada (H1 potwierdzona w EDA).  
-**Wniosek:** sam duży eksport nie wystarczy — potrzebny jest wskaźnik odporności K10.
+**Jak czytać:** kropka = kraj–rok; w lewo = spadły zbiory; w dół = spadł eksport; linia −10% = próg słabych zbiorów.  
+**Czerwone tło:** słabe zbiory + spadek eksportu. **Zielone tło:** słabe zbiory, a eksport się trzyma.  
+**Uwaga UX:** oś ograniczona do ±80% (bez skrajnych % z prawie zerowej bazy), żeby wykres był czytelny.  
+**Wniosek:** przy słabych zbiorach eksport zwykle spada → potrzebny K10.
 
-### 3.4 Ranking K10
+### 4.4 Ranking K10
 
 ![K10](img/04_k10.png)
 
-**Co widać:** wśród krajów z ≥ 3 słabymi latami i eksportem ≥ 1 tys. t/rok najlepszą odporność mają m.in. Nikaragua, Burundi, Etiopia; wśród dużych graczy wyróżniają się Etiopia, Kolumbia i Brazylia.  
-**Rekomendacja:** do poszukiwań dostawców wybieramy trzech dużych eksporterów z najlepszym K10 (patrz rozdz. 5).
+**Co widać:** wśród krajów z ≥ 3 słabymi latami i eksportem ≥ 1 tys. t/rok najlepszą odporność mają m.in. Nikaragua, Burundi, Etiopia; wśród dużych graczy — Etiopia, Kolumbia, Brazylia.  
+W dashboardzie **top 3 jest dynamiczne**: zmienia się przy filtrze regionu/gatunku.
 
-### 3.5 Wartość za kg vs cena światowa (przykład: Brazylia)
+### 4.5 Wartość za kg vs cena światowa (Brazylia)
 
 ![Unit value](img/05_unit_value.png)
 
-**Co widać:** K3 kraju podąża za ceną światową gatunku.  
-**Wniosek:** dashboard pozwala sprawdzić, czy dany kraj sprzedaje drożej/taniej od rynku (negocjacje).
+**Co widać:** K3 podąża za ceną światową gatunku.  
+**Wniosek:** da się sprawdzić, czy kraj sprzedaje drożej/taniej od rynku (negocjacje).
 
-## 4. Pytania, na które odpowiada dashboard
+## 5. Pytania, na które odpowiada dashboard
 
 1. Które kraje i regiony mają największy eksport w wybranym roku?
 2. Jak zmieniały się wolumen i wartość w latach 2000–2023?
@@ -65,54 +88,51 @@ Filtry wspólne: rok, region, gatunek, kraj, ceny bieżące / stałe z 2023 r.
 5. Czy wartość za kg kraju podąża za ceną światową arabiki/robusy?
 6. Czy zmiana wartości eksportu wynika głównie z ilości, czy z ceny (M1)?
 
-## 5. Obserwacje, wnioski, rekomendacje
+## 6. Obserwacje, wnioski, rekomendacje
 
 ### Obserwacje
 
 1. W 2023 r. łączny eksport w modelu to ok. **6,7 mln t** / **23 mld USD** (bez USA).
 2. Rynek jest skoncentrowany; top eksporterzy to m.in. Brazylia, Wietnam, Kolumbia.
-3. Przy słabych zbiorach eksport zwykle spada — mediana K10 w filtrze jest ujemna.
+3. Przy słabych zbiorach eksport zwykle spada — mediana K10 w pełnym filtrze jest ujemna.
 4. Etiopia ma dodatnie K10 (**+7,5%**); Kolumbia ≈ **−1%**, Brazylia ≈ **−3,8%** przy bardzo dużym wolumenie.
 
 ### Interpretacja biznesowa
 
-Hurtownia kupująca z 1–2 krajów powinna mieć listę zapasowych dostawców o **wystarczającej skali** i **nie spadającym gwałtownie eksporcie** w latach słabych zbiorów. Pogoda krajowa (K7–K9) jest tylko tłem — nie decyduje o wyborze.
+Hurtownia kupująca z 1–2 krajów powinna mieć listę zapasowych dostawców o **wystarczającej skali** i **nie spadającym gwałtownie eksporcie** w latach słabych zbiorów. Pogoda krajowa (K7–K9) jest tylko tłem.
 
-### Rekomendacja – 3 kraje
+### Rekomendacja – 3 kraje (pełny filtr / raport projektu)
 
 | Kraj | Gatunek | Śr. eksport | K10 | Uzasadnienie |
 |---|---|---|---|---|
 | **Ethiopia** | arabika | ~187 tys. t | **+7,5%** | Duży eksporter; w słabych latach eksport nawet rośnie |
-| **Colombia** | arabika | ~597 tys. t | **−1,0%** | Bardzo duża skala; eksport prawie stabilny przy słabych zbiorach |
+| **Colombia** | arabika | ~597 tys. t | **−1,0%** | Bardzo duża skala; eksport prawie stabilny |
 | **Brazil** | arabika | ~1,7 mln t | **−3,8%** | Największy eksporter; spadek łagodny vs Wietnam/Peru |
 
-Kryterium: wśród dużych eksporterów (≥ 3 słabe lata, sensowny wolumen) najlepsza odporność K10 — zgodnie z celem SMART projektu.
+W aplikacji top 3 **przelicza się z filtrów** (najlepsze K10 przy ≥ 3 słabych latach i eksporcie ≥ 1 tys. t/rok). Przy wąskim filtrze lista może być inna niż powyższa.
 
-## 6. Mini test UX (roboczy)
+## 7. Mini test UX
 
 | Test | Wynik |
 |---|---|
-| Uruchomienie lokalne Streamlit | OK (`streamlit run dashboard/app.py`) |
+| Uruchomienie lokalne Streamlit | OK |
 | Karty KPI z liczbami | OK (m.in. 6,7 mln t / 23,1 mld USD w 2023) |
-| Filtry rok / region / gatunek / ceny | OK – przeliczają KPI i wykresy |
-| 3 strony nawigacji | OK |
-| Zgodność rekomendacji z widokiem SQL `v_kpi_country` | OK |
+| Filtry rok / region / gatunek / ceny | OK – przeliczają KPI, wykresy i wnioski |
+| Scatter czytelny | OK – oś ±80%, opis pod wykresem |
+| Pomoc KPI | OK – popover na każdej stronie |
+| Brak zbędnego podglądu SQLite | usunięty (niepotrzebny na etapie wizualizacji) |
+| Korelacja na stronie wartości | OK – Pearson (bez zależności od scipy) |
 
-## 7. Problemy / do poprawy przed finałem (ćw. 5)
+## 8. Problemy / do poprawy przed finałem (ćw. 5)
 
-- dopracować etykiety i tooltipy na mapie
-- ewentualnie dodać drill-down z rankingu do strony „Wartość za kg”
-- screeny całego UI Streamlit do prezentacji (poza wykresami w tym PDF)
+- opcjonalnie: lepsze tooltipy na mapie, drill-down z rankingu do „Wartość za kg”
 - publikacja na Streamlit Community Cloud (opcjonalnie)
-- skrócić storytelling na slajdach prezentacji
+- prezentacja + raport końcowy (ćw. 5)
 
-## 8. Jak uruchomić dashboard
+## 9. Jak uruchomić dashboard
 
 ```bash
-python -m venv .venv
-.venv\Scripts\activate
-pip install -r requirements.txt
-streamlit run dashboard/app.py
+.\.venv\Scripts\python.exe -m streamlit run dashboard/app.py
 ```
 
 Adres: `http://localhost:8501`

@@ -41,17 +41,32 @@ fig.add_trace(go.Scatter(x=trend["year"], y=trend["k2"], name="K2 stałe [USD]",
 fig.update_layout(title="Trend wolumenu i wartości (ceny stałe 2023)", height=360, margin=dict(l=10, r=10, t=50, b=10))
 fig.write_image(OUT / "02_trend.png", scale=2)
 
-# 3. Scatter harvest vs export
+# 3. Scatter harvest vs export (oś ±80%, jak w dashboardzie)
+AXIS = 80
+big = set(
+    country_kpi.loc[country_kpi["mean_export_t"] >= 1000, "iso3"]
+)
 pts = year_kpi.dropna(subset=["production_yoy_pct", "k4_export_t_yoy_pct"])
+pts = pts[pts["iso3"].isin(big)]
+pts = pts[pts["production_yoy_pct"].between(-AXIS, AXIS) & pts["k4_export_t_yoy_pct"].between(-AXIS, AXIS)]
 fig = go.Figure()
 fig.add_hline(y=0, line_color="#BDBDBD")
 fig.add_vline(x=0, line_color="#BDBDBD")
 fig.add_vline(x=-10, line_dash="dot", line_color="#EF9A9A")
+fig.add_shape(type="rect", x0=-AXIS, x1=-10, y0=-AXIS, y1=0, fillcolor="rgba(198,40,40,0.06)", line_width=0, layer="below")
+fig.add_shape(type="rect", x0=-AXIS, x1=-10, y0=0, y1=AXIS, fillcolor="rgba(46,125,50,0.06)", line_width=0, layer="below")
 fig.add_trace(go.Scatter(x=pts["production_yoy_pct"], y=pts["k4_export_t_yoy_pct"], mode="markers",
-                         marker=dict(size=5, color="#A1887F", opacity=0.35), name="kraj–rok",
+                         marker=dict(size=6, color="#A1887F", opacity=0.45), name="kraj–rok",
                          text=pts["country"] + " " + pts["year"].astype(str)))
-fig.update_layout(title="Zbiory a eksport (H1)", xaxis_title="Zmiana zbiorów r/r [%]",
-                  yaxis_title="Zmiana eksportu r/r [%]", height=420, margin=dict(l=10, r=10, t=50, b=10))
+fig.update_layout(
+    title="Zbiory a eksport (H1, oś ±80%)",
+    xaxis_title="Zmiana zbiorów r/r [%]",
+    yaxis_title="Zmiana eksportu r/r [%]",
+    xaxis=dict(range=[-AXIS, AXIS]),
+    yaxis=dict(range=[-AXIS, AXIS]),
+    height=420,
+    margin=dict(l=10, r=10, t=50, b=10),
+)
 fig.write_image(OUT / "03_scatter.png", scale=2)
 
 # 4. K10 ranking highlight
