@@ -34,13 +34,13 @@ W projekcie przygotowaliśmy:
 
 ## 3. Źródła i model danych
 
-| Źródło | Rola |
-|---|---|
-| FAOSTAT (produkcja + handel) | zbiory, plon, eksport w tonach i USD |
-| Bank Światowy — klimat (ERA5) | temperatura i opady w kraju |
-| Bank Światowy — Pink Sheet | światowe ceny arabiki i robusty |
-| Bank Światowy — CPI USA | przeliczenie na ceny stałe z 2023 r. |
-| ICO / USDA | dominujący gatunek w kraju |
+| Źródło | Co daje | Dlaczego to źródło |
+|---|---|---|
+| FAOSTAT (produkcja + handel) | zbiory, plon, eksport w tonach i USD | jedyne bezpłatne źródło z produkcją *i* handlem kawą dla wszystkich krajów w jednej metodyce |
+| Bank Światowy — klimat (ERA5) | temperatura i opady w kraju | ta sama metoda pomiaru dla każdego kraju i roku |
+| Bank Światowy — Pink Sheet | światowe ceny arabiki i robusty | standardowy punkt odniesienia ceny na rynku |
+| Bank Światowy — CPI USA | inflacja | przeliczenie USD na ceny stałe z 2023 r. |
+| ICO / USDA | dominujący gatunek w kraju | porównanie kraju z ceną *właściwego* gatunku |
 
 Klucz łączenia: **kraj + rok** (kody M49/ISO3). Wynik: **51 krajów × 24 lata** (1224 rekordy), ok. **89%** światowego eksportu kawy w 2023 r.
 
@@ -61,16 +61,16 @@ Dane i KPI są w SQLite; raport i dashboard korzystają z tych samych widoków S
 
 ## 5. KPI — co mierzymy
 
-| KPI | Prosto mówiąc | Po co hurtowni |
+| KPI | Wzór | Po co hurtowni |
 |---|---|---|
-| K1 | ile ton wyeksportowano | skala dostaw |
-| K2 | wartość eksportu (USD) | waga handlowa |
-| K3 | wartość za kg | poziom cen |
-| K4 / K5 | zmiana ilości / wartości r/r | stabilność |
-| K6 | K3 bez inflacji | czy kraj naprawdę drożeje |
-| K7–K9 | pogoda vs plon / norma | tło ryzyka |
-| **K10** | jak eksport reaguje na spadek zbiorów &gt; 10% | **główne kryterium dostawcy** |
-| M1 | efekt ilości vs efekt ceny w zmianie K2 | skąd bierze się zmiana wartości |
+| K1 | eksport kraju [t] | skala dostaw |
+| K2 | eksport kraju [USD] | waga handlowa |
+| K3 | K2 / K1 [USD/kg] | poziom cen |
+| K4 / K5 | K1(t) / K1(t−1) − 1 · K2(t) / K2(t−1) − 1 | stabilność r/r |
+| K6 | K3 × CPI(2023) / CPI(t) | czy kraj naprawdę drożeje, czy to inflacja |
+| K7–K9 | korelacja temperatura–plon; % lat z pogodą w normie kraju 1991–2020; RMS anomalii | tło ryzyka |
+| **K10** | **mediana K4** w latach, gdy zbiory spadły o &gt; 10% r/r (min. 3 takie lata) | **główne kryterium dostawcy** |
+| M1 | ΔK2 = efekt ilości (ΔK1 × średnia cena) + efekt ceny (ΔK3 × średni wolumen) | skąd bierze się zmiana wartości |
 
 Duży eksport (K1) mówi o skali. K10 mówi, czy kraj dalej wysyła kawę, gdy ma słaby rok na plantacjach. K7–K9 są tylko tłem — nie decydują o rekomendacji.
 
@@ -92,12 +92,13 @@ Duży eksport (K1) mówi o skali. K10 mówi, czy kraj dalej wysyła kawę, gdy m
 | **H2** | **niepotwierdzona** | Wyższa cena „ratuje” wartość tylko w ok. **21%** przypadków (cel: ≥ 50%). Hurtownia nie może liczyć, że sama cena uratuje kontrakt. |
 | **H3** | **niepotwierdzona** | Odchylenie plonu od trendu jest praktycznie takie samo w normie i poza nią (~0,1%). Pogoda w danych to średnia kraju, a kawa rośnie w górach — sygnał jest za gruby. |
 
-### Inne wnioski z danych
+### 5 najważniejszych wniosków biznesowych
 
-1. Rynek jest **skoncentrowany** — kilka krajów daje większość eksportu.
-2. Wartość eksportu rośnie mocniej niż ilość — dużą rolę grają **ceny i inflacja**.
-3. Wartość za kg **podąża** za cenami światowymi gatunku (korelacja ok. 0,95–0,96).
-4. **K10** lepiej wybiera dostawcę niż sam duży wolumen.
+1. **Słabe zbiory oznaczają mniej kawy w tym samym roku** — przy spadku zbiorów &gt; 10% eksport zmienia się o −12,8% (mediana), w innych latach o +1,7% (H1).
+2. **Wyższa cena nie rekompensuje braków** — utrzymuje wartość eksportu tylko w 21% przypadków (H2). W słabym roku trzeba szukać ilości u innego dostawcy.
+3. **Rynek jest skoncentrowany** — Brazylia, Wietnam i Kolumbia dają 62% eksportu w 2023 r., więc ryzyko jednego kraju jest duże.
+4. **Wzrost wartości rynku to głównie cena i inflacja** — w latach 2000–2023 wartość +203% przy ilości +31%; ok. 58% nominalnego wzrostu USD/kg to inflacja. Wartość za kg podąża za ceną światową gatunku (korelacja ok. 0,95–0,96).
+5. **Pogoda krajowa nie przewiduje plonu** (H3) — nie jest kryterium wyboru dostawcy.
 
 ## 7. Ciekawostki i problemy znalezione w danych
 
@@ -167,7 +168,7 @@ Dashboard liczy top 3 z niższym progiem (≥ 1 tys. t/rok), więc pokazuje też
 5. Nie opierać wyboru wyłącznie na pogodzie krajowej — w tym modelu jest zbyt gruba.
 6. Po wyborze krajów: kontakty z eksporterami, próbki do palarni, warunki dostaw (poza zakresem tej analizy).
 
-## 10. Ograniczenia — czego dashboard jeszcze nie rozstrzyga
+## 10. Ograniczenia, ryzyka i dalsze kroki
 
 **Patrzymy na kraj, nie na kontener**
 
