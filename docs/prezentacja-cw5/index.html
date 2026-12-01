@@ -112,7 +112,7 @@
       background: #fff;
       display: block;
     }
-    .slide-dash {
+    .slide-dash, .slide.dense {
       justify-content: flex-start;
       overflow: auto;
       padding-top: 3vh;
@@ -171,6 +171,10 @@
     table { width: 100%; border-collapse: collapse; font-size: .95rem; }
     th, td { border: 1px solid var(--line); padding: .45rem .55rem; text-align: left; vertical-align: top; }
     th { background: #EFEBE9; color: var(--brown); }
+    table.compact th, table.compact td { padding: .3rem .5rem; font-size: clamp(.8rem, 1.1vw, .95rem); }
+    .dense p, .dense li { font-size: clamp(.85rem, 1.15vw, 1rem); margin: .25rem 0; }
+    .ok { color: var(--ok); font-weight: 700; }
+    .bad { color: var(--warn); font-weight: 700; }
     @media (max-width: 900px) {
       .grid-2, .grid-3 { grid-template-columns: 1fr; }
       .slide { padding-top: 3vh; justify-content: flex-start; overflow: auto; }
@@ -210,50 +214,58 @@
         <ul>
           <li>porównanie eksportu i wartości za kg w 51 krajach,</li>
           <li>wskaźnik <strong>odporności eksportu (K10)</strong> przy spadku zbiorów &gt; 10%,</li>
-          <li><strong>3 kraje</strong> warte dalszego poszukiwania dostawców,</li>
+          <li><strong>kraje bazowe i zapasowe</strong> do dalszego poszukiwania dostawców,</li>
           <li>dashboard w Streamlit.</li>
         </ul>
       </div>
     </div>
   </section>
 
-  <!-- 3 -->
-  <section class="slide">
+  <!-- 3 źródła -->
+  <section class="slide dense">
     <div class="kicker">Źródła danych</div>
-    <h2>Skąd wzięliśmy dane?</h2>
-    <div class="grid grid-2">
-      <div class="card">
-        <ul>
-          <li><strong>FAO</strong> — zbiory i eksport zielonej kawy</li>
-          <li><strong>Bank Światowy</strong> — pogoda (ERA5), ceny arabiki/robusy, inflacja USA (CPI)</li>
-          <li><strong>ICO / USDA</strong> — dominujący gatunek w kraju</li>
-        </ul>
-        <p>Łączymy po <strong>kraju + roku</strong> (kody ISO3 / M49, nie po nazwach).</p>
-      </div>
-      <div class="card">
-        <h3>Jak przygotowaliśmy</h3>
-        <ul>
-          <li>czyszczenie i łączenie w Pythonie,</li>
-          <li>jeden model w <strong>SQLite</strong> (`coffee.db`),</li>
-          <li>KPI w widokach SQL</li>
-          <li>51 krajów z pełnymi danymi = <strong>89%</strong> światowego eksportu (2023).</li>
-        </ul>
-      </div>
+    <h2>Skąd dane i dlaczego te źródła?</h2>
+    <div class="card">
+      <table class="compact">
+        <thead><tr><th>Źródło</th><th>Co daje</th><th>Dlaczego to</th></tr></thead>
+        <tbody>
+          <tr><td><strong>FAOSTAT</strong></td><td>zbiory, plon, eksport [t, USD]</td><td>jedyne bezpłatne źródło z produkcją <em>i</em> handlem kawą dla wszystkich krajów w jednej metodyce</td></tr>
+          <tr><td><strong>Bank Światowy — ERA5</strong></td><td>temperatura i opady w kraju</td><td>ta sama metoda pomiaru dla każdego kraju i roku</td></tr>
+          <tr><td><strong>Bank Światowy — Pink Sheet</strong></td><td>ceny światowe arabiki i robusty</td><td>standardowy punkt odniesienia ceny na rynku</td></tr>
+          <tr><td><strong>Bank Światowy — CPI USA</strong></td><td>inflacja</td><td>przeliczenie USD na ceny stałe z 2023 r.</td></tr>
+          <tr><td><strong>ICO / USDA</strong></td><td>dominujący gatunek w kraju</td><td>porównanie kraju z ceną <em>właściwego</em> gatunku</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="card">
+      <h3>Jak przygotowaliśmy</h3>
+      <ul>
+        <li>Python + pandas: czyszczenie, łączenie po <strong>kraju + roku</strong> (kody ISO3 / M49, nie po nazwach).</li>
+        <li>Jedna baza <strong>SQLite</strong>: 51 krajów × 24 lata = 1224 rekordy, <strong>89%</strong> światowego eksportu (2023).</li>
+        <li>KPI liczone w <strong>widokach SQL</strong>, tych samych dla raportu i dashboardu, więc liczby są zgodne.</li>
+      </ul>
     </div>
   </section>
 
-  <!-- 4 -->
-  <section class="slide">
+  <!-- 4 KPI -->
+  <section class="slide dense">
     <div class="kicker">KPI</div>
-    <h2>Jakie wskaźniki są ważne?</h2>
-    <div class="grid grid-3">
-      <div class="card"><strong>K1–K3</strong><p>Ile wyeksportowano, za ile łącznie i ile wychodzi <em>za kilogram</em>.</p></div>
-      <div class="card"><strong>K4–K6</strong><p>Zmiany rok do roku oraz wartość za kg <em>bez inflacji</em> (ceny z 2023 r.).</p></div>
-      <div class="card"><strong>K10</strong><p>Jak zachowuje się eksport, gdy zbiory spadną o ponad 10%. <strong>Główne kryterium wyboru dostawcy.</strong></p></div>
-    </div>
+    <h2>Jakie wskaźniki i jak je liczymy?</h2>
     <div class="card">
-      <p><strong>Jak to rozumieć?</strong> duży eksport (K1) mówi o skali. K10 mówi, czy kraj <em>dalej wysyła kawę</em>, gdy ma słaby rok na plantacjach. K7–K9 (pogoda) są tylko tłem - nie decydują o rekomendacji.</p>
+      <table class="compact">
+        <thead><tr><th>KPI</th><th>Wzór</th><th>Po co hurtowni</th></tr></thead>
+        <tbody>
+          <tr><td><strong>K1</strong> wolumen</td><td>eksport kraju [t]</td><td>skala możliwych dostaw</td></tr>
+          <tr><td><strong>K2</strong> wartość</td><td>eksport kraju [USD]</td><td>waga handlowa kraju</td></tr>
+          <tr><td><strong>K3</strong> USD/kg</td><td>K2 / K1</td><td>poziom ceny</td></tr>
+          <tr><td><strong>K4 / K5</strong></td><td>K1<sub>t</sub> / K1<sub>t−1</sub> − 1 &nbsp;·&nbsp; K2<sub>t</sub> / K2<sub>t−1</sub> − 1</td><td>stabilność rok do roku</td></tr>
+          <tr><td><strong>K6</strong> USD/kg realnie</td><td>K3 × CPI<sub>2023</sub> / CPI<sub>t</sub></td><td>czy kraj drożeje naprawdę, czy to inflacja</td></tr>
+          <tr><td><strong>K10</strong> odporność</td><td><strong>mediana K4</strong> w latach, gdy zbiory spadły o &gt; 10% r/r (min. 3 takie lata)</td><td><strong>główne kryterium:</strong> czy kraj dalej wysyła kawę w słabym roku</td></tr>
+          <tr><td><strong>M1</strong></td><td>ΔK2 = efekt ilości (ΔK1 × śr. cena) + efekt ceny (ΔK3 × śr. wolumen)</td><td>czy zmiana wartości to ilość, czy cena</td></tr>
+        </tbody>
+      </table>
     </div>
+    <p class="meta">K7–K9 (pogoda względem normy kraju 1991–2020) są tylko tłem i nie wpływają na rekomendację. Dlaczego, pokazuje H3.</p>
   </section>
 
   <!-- 5a -->
@@ -265,14 +277,14 @@
         <img class="shot" src="img/ui_przeglad.png" alt="Przegląd rynku">
       </div>
       <div class="card">
-        <h3>Co widać?</h3>
+        <h3>Co widzimy?</h3>
         <ul>
-          <li>karty K1–K6 dla wybranego roku i filtrów,</li>
-          <li>mapę i ranking największych eksporterów,</li>
-          <li>trend ilości i wartości od 2000 r.</li>
+          <li>Brazylia, Wietnam i Kolumbia dają <strong>62%</strong> eksportu (2023).</li>
+          <li>2000–2023: ilość <strong>+31%</strong>, wartość <strong>+203%</strong>.</li>
+          <li>2023: wolumen −4,3%, wartość −13,9% r/r.</li>
         </ul>
-        <h3>Dlaczego ważne?</h3>
-        <p>Pokazuje, <strong>gdzie w ogóle jest kawa na rynku</strong> i jak bardzo rynek jest skoncentrowany.</p>
+        <h3>Dlaczego to ważne?</h3>
+        <p>Rynek zależy od kilku krajów, więc słaby rok u lidera uderza w całą podaż. Zapasowych dostawców trzeba szukać <strong>poza top 3</strong>.</p>
       </div>
     </div>
   </section>
@@ -286,14 +298,13 @@
         <img class="shot" src="img/ui_odpornosc.png" alt="Odporność dostaw">
       </div>
       <div class="card">
-        <h3>Co widać?</h3>
+        <h3>Co widzimy?</h3>
         <ul>
-          <li>związek: spadek zbiorów ↔ zmiana eksportu,</li>
-          <li>ranking krajów wg <strong>K10</strong>,</li>
-          <li><strong>3 rekomendowane kraje</strong> liczone z filtrów.</li>
+          <li>Większość punktów leży w polu „słabe zbiory i spadek eksportu”. Typowy kraj traci <strong>ok. 13%</strong> eksportu w słabym roku (mediana K10).</li>
+          <li>Ranking K10 i top 3 liczone z filtrów (próg ≥ 1 tys. t/rok, więc pojawiają się też mali eksporterzy).</li>
         </ul>
-        <h3>Dlaczego ważne?</h3>
-        <p>To odpowiedź na pytanie klienta: <em>kto nadal dostarcza, gdy zbiory są słabe?</em></p>
+        <h3>Dlaczego to ważne?</h3>
+        <p>Odpowiada na główne pytanie klienta: <em>kto nadal dostarcza, gdy zbiory są słabe?</em></p>
       </div>
     </div>
   </section>
@@ -307,130 +318,147 @@
         <img class="shot" src="img/ui_wartosc.png" alt="Wartość za kg">
       </div>
       <div class="card">
-        <h3>Co widać?</h3>
+        <h3>Co widzimy?</h3>
         <ul>
-          <li>cenę kraju na tle ceny światowej arabiki/robusy,</li>
-          <li>czy wzrost wartości to efekt <strong>ilości</strong>, czy <strong>ceny</strong> (M1).</li>
+          <li>Cena kraju podąża za ceną światową (Brazylia: korelacja <strong>0,95</strong>).</li>
+          <li>Ok. <strong>71%</strong> zmian wartości eksportu Brazylii to efekt ceny, nie ilości (M1).</li>
+          <li>Brazylia 2023: <strong>76%</strong> ceny światowej arabiki.</li>
         </ul>
-        <h3>Dlaczego ważne?</h3>
-        <p>Pomaga ocenić, czy kraj jest drogi względem rynku — przydatne przy negocjacjach.</p>
+        <h3>Dlaczego to ważne?</h3>
+        <p>Daje punkt odniesienia w negocjacjach: czy oferta kraju jest droga względem rynku.</p>
       </div>
     </div>
   </section>
 
-  <!-- 6 hipotezy -->
-  <section class="slide">
-    <div class="kicker">Hipotezy</div>
-    <h2>Co sprawdzaliśmy w danych?</h2>
-    <div class="grid grid-3">
-      <div class="card">
-        <h3>H1 — zbiory → eksport</h3>
-        <p>Gdy zbiory spadną o ponad <strong>10%</strong> rok do roku, eksport w tym samym roku też spada mocniej niż w zwykłych latach.</p>
-        <p class="meta">Po co: czy słaby rok na plantacji widać od razu w dostawach.</p>
-      </div>
-      <div class="card">
-        <h3>H2 — cena ratuje wartość</h3>
-        <p>Gdy spada <em>ilość</em> eksportu, wyższa cena za kg ma sprawić, że <strong>wartość</strong> eksportu (w cenach stałych) i tak nie maleje — w co najmniej połowie przypadków.</p>
-        <p class="meta">Po co: czy droższa kawa „rekompensuje” mniejszy wolumen.</p>
-      </div>
-      <div class="card">
-        <h3>H3 — pogoda → plon</h3>
-        <p>Gdy pogoda odbiega od typowej dla kraju, plon jest przeciętnie gorszy niż w latach „w normie”.</p>
-        <p class="meta">Po co: czy pogodę da się użyć jako sygnał ryzyka zbiorów.</p>
-      </div>
-    </div>
-  </section>
-
-  <!-- 7 wnioski + hipotezy -->
-  <section class="slide">
+  <!-- 6 wnioski -->
+  <section class="slide dense">
     <div class="kicker">Wnioski</div>
-    <h2>Wyniki hipotez</h2>
-    <div class="grid grid-3">
-      <div class="card">
-        <h3>H1 — <span style="color:#2E7D32">potwierdzona</span></h3>
-        <p>Przy spadku zbiorów &gt; 10% mediana zmiany eksportu to ok. <strong>−12,8%</strong>, a w pozostałych latach ok. <strong>+1,7%</strong>.</p>
-        <p><strong>Dlaczego to ważne:</strong> słabe zbiory naprawdę grożą mniejszymi dostawami — stąd potrzeba wskaźnika odporności <strong>K10</strong>.</p>
-      </div>
-      <div class="card">
-        <h3>H2 — <span style="color:#C62828">niepotwierdzona</span></h3>
-        <p>Wyższa cena „ratuje” wartość eksportu tylko w ok. <strong>21%</strong> przypadków spadku ilości (cel: ≥ 50%).</p>
-        <p><strong>Dlaczego:</strong> zwykle spada i ilość, i wartość — hurtownia nie może liczyć, że sama cena uratuje kontrakt.</p>
-      </div>
-      <div class="card">
-        <h3>H3 — <span style="color:#C62828">niepotwierdzona</span></h3>
-        <p>Odchylenie plonu od trendu jest praktycznie takie samo w latach „w normie” i poza normą (~0,1%).</p>
-        <p><strong>Dlaczego:</strong> mamy pogodę jako <em>średnią kraju</em>, a kawa rośnie w górach — sygnał jest za gruby. Pogoda = tło, nie kryterium wyboru.</p>
-      </div>
-    </div>
+    <h2>5 najważniejszych wniosków</h2>
     <div class="card">
-      <p><strong>Dodatkowo z danych:</strong> rynek jest skoncentrowany (kilka krajów = większość eksportu); wartość rośnie szybciej niż ilość (ceny + inflacja); K10 lepiej wybiera dostawcę niż sam duży wolumen.</p>
-    </div>
-  </section>
-
-  <!-- 8 ciekawostki -->
-  <section class="slide">
-    <div class="kicker">Ciekawostki z analizy</div>
-    <h2>Co zaskoczyło nas w danych?</h2>
-    <div class="grid grid-2">
-      <div class="card">
-        <ul>
-          <li><strong>USA = reeksporter.</strong> Sprzedają ok. <strong>12,8×</strong> więcej kawy, niż zbierają — to nie „kraj plantacji”, tylko handel. Wyłączyliśmy je z rekomendacji dostawców.</li>
-          <li><strong>Pogoda w górach ≠ średnia kraju.</strong> Optimum z literatury (DaMatta &amp; Ramalho: chłodniej / bardziej „górsko”) prawie nigdy nie pasuje do średniej krajowej — w 26/29 krajów arabiki ani razu. Dlatego K8/K9 liczymy względem <em>normy kraju 1991–2020</em>, nie optimum literaturowego.</li>
-          <li><strong>Inflacja „zjada” wzrost cen.</strong> Średnia wartość za kg wzrosła nominalnie o ~161%, a w cenach stałych tylko o ~68% — ok. <strong>58%</strong> wzrostu to inflacja. Stąd KPI <strong>K6</strong> i przełącznik cen bieżących / stałych.</li>
-          <li><strong>22–44%</strong> wartości z FAO to szacunki (flagi E/I), nie oficjalne pomiary — ostrożność przy skrajnych liczbach.</li>
-        </ul>
-      </div>
-      <div class="card">
-        <ul>
-          <li><strong>Dziwnie drogie kraje.</strong> Np. Jamajka ~8× cena światowa arabiki — to kawa premium <em>Blue Mountain</em> (certyfikowany region górski), nie typowa kawa do polskich palarni. W Azji bywają też ekstremalne niszówki typu <em>kopi luwak</em> (kawa po przejściu przez układ pokarmowy łaskuna) — w detalu nawet setki–tysiące USD/kg. Takie rekordy traktujemy jako <strong>outliery</strong>: szukamy klasycznej zielonej kawy dla polskiego rynku.</li>
-          <li><strong>Dziwnie tanie kraje.</strong> Np. Timor Wschodni, Togo, Gwinea ~25–34% ceny światowej — podejrzane / możliwe błędy FAO; oznaczamy, nie „naprawiamy” automatycznie.</li>
-          <li><strong>Małe kraje = dzikie %.</strong> 8 najmniejszych eksporterów (&lt; 1 tys. t/rok) to 0,01% wolumenu, ale większość skoków ±50% r/r — stąd próg w analizie zmian.</li>
-          <li><strong>Cena za kg bywa myląca.</strong> W typowym kraju to ok. <strong>2–3 USD/kg</strong>. W danych pojawiają się też skrajności (prawie za darmo albo kilkadziesiąt–ponad 100 USD/kg) — to wyjątki albo błędy, nie „normalna” kawa dla hurtowni.</li>
-        </ul>
-      </div>
-    </div>
-  </section>
-
-  <!-- 9 -->
-  <section class="slide">
-    <div class="kicker">Rekomendacje</div>
-    <h2>3 kraje do dalszych poszukiwań</h2>
-    <div class="card">
-      <table>
-        <thead>
-          <tr><th>Kraj</th><th>K10</th><th>Skala</th><th>Dlaczego</th></tr>
-        </thead>
+      <table class="compact">
+        <thead><tr><th>#</th><th>Wniosek</th><th>Na podstawie danych</th></tr></thead>
         <tbody>
-          <tr><td><strong>Ethiopia</strong></td><td>+7,5%</td><td>~187 tys. t/rok</td><td>Przy słabych zbiorach eksport zwykle się utrzymuje lub rośnie</td></tr>
-          <tr><td><strong>Colombia</strong></td><td>−1,0%</td><td>~597 tys. t/rok</td><td>Duża skala, eksport prawie stabilny w trudnych latach</td></tr>
-          <tr><td><strong>Brazil</strong></td><td>−3,8%</td><td>~1,7 mln t/rok</td><td>Największy eksporter; spadek łagodniejszy niż u wielu konkurentów</td></tr>
+          <tr><td>1</td><td><strong>Słabe zbiory oznaczają mniej kawy w tym samym roku.</strong></td><td>H1 <span class="ok">potwierdzona</span>: przy spadku zbiorów &gt; 10% eksport zmienia się o <strong>−12,8%</strong> (mediana), w innych latach o +1,7%.</td></tr>
+          <tr><td>2</td><td><strong>Wyższa cena nie rekompensuje braków.</strong> W słabym roku trzeba szukać ilości u innego dostawcy.</td><td>H2 <span class="bad">niepotwierdzona</span>: cena utrzymuje wartość eksportu tylko w <strong>21%</strong> przypadków (cel: ≥ 50%).</td></tr>
+          <tr><td>3</td><td><strong>Rynek jest skoncentrowany.</strong> Ryzyko jednego kraju jest duże.</td><td>Top 3 = <strong>62%</strong> eksportu w 2023 r.</td></tr>
+          <tr><td>4</td><td><strong>Wzrost wartości rynku to głównie cena i inflacja.</strong></td><td>Wartość +203% przy ilości +31%. Ok. <strong>58%</strong> nominalnego wzrostu USD/kg to inflacja.</td></tr>
+          <tr><td>5</td><td><strong>Pogoda krajowa nie przewiduje plonu.</strong> Nie jest kryterium wyboru.</td><td>H3 <span class="bad">niepotwierdzona</span>: odchylenie plonu w normie i poza nią różni się o ~0,1%.</td></tr>
         </tbody>
       </table>
     </div>
-    <p class="meta">Kryterium: duży eksporter + ≥ 3 lata słabych zbiorów + najlepsze K10. Dashboard może przeliczyć top 3 także dla wybranego regionu/gatunku.</p>
   </section>
 
-  <!-- 8 -->
-  <section class="slide">
-    <div class="kicker">Ograniczenia</div>
-    <h2>Czego dashboard jeszcze nie rozstrzyga?</h2>
+  <!-- 7 rekomendacje -->
+  <section class="slide dense">
+    <div class="kicker">Rekomendacje</div>
+    <h2>Gdzie kupować i co zrobić</h2>
     <div class="grid grid-2">
       <div class="card">
-        <h3>Patrzymy na kraj, nie na kontener</h3>
+        <h3>Podstawa: skala i stabilność</h3>
+        <table class="compact">
+          <thead><tr><th>Kraj</th><th>K10</th><th>Śr. eksport</th></tr></thead>
+          <tbody>
+            <tr><td><strong>Brazylia</strong></td><td>−3,8%</td><td>~1,7 mln t</td></tr>
+            <tr><td><strong>Kolumbia</strong></td><td>−1,0%</td><td>~597 tys. t</td></tr>
+          </tbody>
+        </table>
+        <h3 style="margin-top:.8rem">Zapas: inny rytm zbiorów</h3>
+        <table class="compact">
+          <thead><tr><th>Kraj</th><th>K10</th><th>Śr. eksport</th><th>Gdy Brazylia ma słaby rok</th></tr></thead>
+          <tbody>
+            <tr><td><strong>Etiopia</strong></td><td>+7,5%</td><td>~187 tys. t</td><td>eksport średnio <strong>+23%</strong></td></tr>
+            <tr><td><strong>Nikaragua</strong></td><td>+26,8%</td><td>~105 tys. t</td><td>0 wspólnych słabych lat</td></tr>
+          </tbody>
+        </table>
+        <p class="meta">Wybór spośród eksporterów ≥ 50 tys. t/rok. Dashboard (próg 1 tys. t) pokazuje też małe kraje, np. Burundi (17 tys. t), za małe dla hurtowni.</p>
+      </div>
+      <div class="card">
+        <h3>Działania dla hurtowni</h3>
         <ul>
-          <li>Widzimy eksport całego kraju — nie wiemy, <strong>który eksporter</strong>, jaki grade ziarna ani czy kawa idzie prosto do Europy.</li>
-          <li>Nie liczymy <strong>logistyki</strong>: fracht morski, czas w drodze, opóźnienia w porcie, cła, magazyn w PL.</li>
-          <li>Nie mamy umów, MOQ, terminów płatności ani reputacji dostawcy — to decyzja handlowa po analizie.</li>
+          <li><strong>Stały mały kontrakt</strong> w Etiopii lub Nikaragui już teraz, żeby relacja z dostawcą istniała przed słabym rokiem.</li>
+          <li><strong>Lista dostawców:</strong> najpierw K10 (odporność), potem K1 (skala).</li>
+          <li><strong>Przed negocjacjami</strong> porównać USD/kg kraju z ceną światową (dashboard, strona 3).</li>
+          <li><strong>Śledzić zbiory Brazylii:</strong> słabe lata (2003, 2005, 2007, 2009, 2017, 2019, 2021) często wypadają co 2 lata, więc zakupy zapasowe można planować z wyprzedzeniem.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- 8 ograniczenia -->
+  <section class="slide dense">
+    <div class="kicker">Ograniczenia i ryzyka</div>
+    <h2>Czego dane nie mówią</h2>
+    <div class="grid grid-2">
+      <div class="card">
+        <h3>Problemy z danymi</h3>
+        <ul>
+          <li><strong>24 kraje odrzucone</strong> przez luki w eksporcie (każdy &lt; 0,24% rynku).</li>
+          <li><strong>22–44%</strong> wartości FAO to szacunki (flagi E/I), nie pomiary.</li>
+          <li><strong>Outliery cen:</strong> Jamajka ~8× cena światowa (premium <em>Blue Mountain</em>); Timor Wsch., Togo ~25–34% (możliwe błędy). Oznaczone, nie poprawiane.</li>
+          <li><strong>USA to reeksporter</strong> (eksport 12,8× większy niż zbiory), więc jest poza rekomendacjami.</li>
+          <li><strong>K10 z małej próby:</strong> Etiopia i Kolumbia mają tylko 3 słabe lata.</li>
+          <li><strong>Pogoda to średnia kraju</strong>, a kawa rośnie w górach, więc K7–K9 są zbyt ogólne.</li>
         </ul>
       </div>
       <div class="card">
-        <h3>Cena w FAO ≠ cena dla hurtowni</h3>
+        <h3>Ryzyka biznesowe</h3>
         <ul>
-          <li>Wartość za kg to średnia z handlu międzynarodowego, nie oferta „dla Was z dostawą do Polski”.</li>
-          <li><strong>Reeksporterzy</strong> (np. USA, czasem kraje UE) dokładają marżę i koszty przeładunku — kawa „z USA” bywa droższa niż z kraju plantacji, mimo że ziarno stamtąd nie pochodzi.</li>
-          <li>Ryzyko polityczne, wojny, susza lokalna czy strajk w porcie nie mieszczą się w naszych KPI — K10 łapie tylko historię wolumenu.</li>
+          <li>Widzimy <strong>kraj, nie eksportera</strong>: brak informacji o grade ziarna, kontraktach i MOQ.</li>
+          <li><strong>Brak logistyki:</strong> fracht, czas dostawy, cła, magazyn w PL.</li>
+          <li><strong>Cena FAO ≠ oferta dla hurtowni</strong> (średnia z handlu, bez marży pośrednika).</li>
+          <li>Ryzyko polityczne, strajki i lokalna susza nie są w KPI. K10 widzi tylko historię wolumenu.</li>
+        </ul>
+        <h3>Co można poprawić</h3>
+        <ul>
+          <li>Pogoda dla <strong>regionów upraw</strong>, a nie dla całego kraju.</li>
+          <li>Dane importu do UE (Eurostat Comext) jako kontrola danych FAO.</li>
         </ul>
       </div>
+    </div>
+  </section>
+
+  <!-- 9 dalsze kroki -->
+  <section class="slide">
+    <div class="kicker">Dalsze kroki</div>
+    <h2>Co dalej, gdyby projekt był kontynuowany?</h2>
+    <div class="grid grid-2">
+      <div class="card">
+        <h3>Rozwój analizy</h3>
+        <ul>
+          <li><strong>Import do Polski i UE</strong> (Eurostat Comext): skąd i po ile realnie kupuje polski rynek.</li>
+          <li><strong>Koszt i czas dostawy</strong> jako nowe KPI (fracht, lead time).</li>
+          <li><strong>Osobna analiza robusty:</strong> Wietnam i Indonezja mają za mało słabych lat do K10, a Uganda ma słabe K10 (−12,9%).</li>
+          <li><strong>Scenariusz</strong> jednoczesnego słabego roku u kilku eksporterów.</li>
+          <li><strong>Prognozy zbiorów</strong> (USDA) jako wczesne ostrzeżenie na dashboardzie.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>Kroki biznesowe hurtowni</h3>
+        <ul>
+          <li>Kontakt z eksporterami w Etiopii i Nikaragui.</li>
+          <li>Próbki do palarni i cupping (jakość pod polski rynek).</li>
+          <li>Pierwszy mały kontrakt testowy i ocena terminowości dostaw.</li>
+          <li>Coroczna aktualizacja danych FAO i przeliczenie rankingu K10.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- 10 CRISP-DM -->
+  <section class="slide">
+    <div class="kicker">Podsumowanie procesu</div>
+    <h2>CRISP-DM w naszym projekcie</h2>
+    <div class="card">
+      <table class="compact">
+        <thead><tr><th>Etap</th><th>Co zrobiliśmy</th></tr></thead>
+        <tbody>
+          <tr><td><strong>Business Understanding</strong></td><td>klient, pytania biznesowe, KPI, hipotezy H1–H3</td></tr>
+          <tr><td><strong>Data Understanding</strong></td><td>wybór źródeł, profilowanie, EDA, porównanie narzędzi BI</td></tr>
+          <tr><td><strong>Data Preparation</strong></td><td>czyszczenie, łączenie po kraju i roku, model SQLite, reguły jakości</td></tr>
+          <tr><td><strong>Modeling / Evaluation</strong></td><td>widoki KPI w SQL, test hipotez, dashboard (3 strony), rekomendacje</td></tr>
+          <tr><td><strong>Deployment</strong></td><td>finalny dashboard, raport końcowy, ta prezentacja</td></tr>
+        </tbody>
+      </table>
     </div>
   </section>
 
@@ -463,6 +491,16 @@
         </ul>
       </div>
     </div>
+  </section>
+
+  <!-- zapas: model danych -->
+  <section class="slide dense">
+    <div class="kicker">Slajd zapasowy</div>
+    <h2>Model danych</h2>
+    <div class="card" style="text-align:center">
+      <img src="img/model-er.png" alt="Model danych ER" style="max-width:100%;max-height:62vh">
+    </div>
+    <p class="meta">Klucz kraj + rok (ISO3). Fakty roczne z FAO, pogodą i cenami; KPI w widokach SQL wspólnych dla raportu i dashboardu.</p>
   </section>
 
 </div>

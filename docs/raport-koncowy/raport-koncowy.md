@@ -19,7 +19,7 @@ W projekcie przygotowaliśmy:
 - definicje KPI (K1–K10 + M1),
 - eksploracyjną analizę i test hipotez H1–H3,
 - działający dashboard (3 strony),
-- rekomendację **3 krajów** do dalszego poszukiwania dostawców,
+- rekomendację krajów **bazowych i zapasowych** do dalszego poszukiwania dostawców,
 - prezentację HTML i ten raport końcowy.
 
 ## 2. Przebieg pracy (CRISP-DM)
@@ -136,22 +136,36 @@ Adres: `http://localhost:8501`
 
 ## 9. Rekomendacje
 
-### 9.1 Trzy kraje (pełny filtr / rekomendacja projektu)
+### 9.1 Kraje bazowe i zapasowe
+
+Rynek jest skoncentrowany (top 3 = 62% eksportu w 2023 r.), a hurtownia najpewniej już kupuje u liderów. Dlatego dzielimy rekomendację na dwie grupy. Wybieramy spośród eksporterów ≥ 50 tys. t/rok z ≥ 3 latami słabych zbiorów.
+
+**Podstawa — skala i stabilność**
 
 | Kraj | Gatunek | Śr. eksport | K10 | Uzasadnienie |
 |---|---|---|---|---|
-| **Ethiopia** | arabika | ~187 tys. t | **+7,5%** | Przy słabych zbiorach eksport zwykle się utrzymuje |
-| **Colombia** | arabika | ~597 tys. t | **−1,0%** | Duża skala, eksport prawie stabilny |
-| **Brazil** | arabika | ~1,7 mln t | **−3,8%** | Największy eksporter; spadek łagodny względem wielu konkurentów |
+| **Brazylia** | arabika | ~1,7 mln t | **−3,8%** | Największy eksporter; w słabym roku spadek łagodny względem typowego kraju (mediana K10 ≈ −13%) |
+| **Kolumbia** | arabika | ~597 tys. t | **−1,0%** | Duża skala, eksport prawie stabilny |
 
-Kryterium: sensowny wolumen + ≥ 3 lata słabych zbiorów + najlepsza odporność K10 wśród dużych eksporterów.
+**Zapas — inny rytm zbiorów niż u liderów**
+
+| Kraj | Gatunek | Śr. eksport | K10 | Gdy Brazylia ma słaby rok |
+|---|---|---|---|---|
+| **Etiopia** | arabika | ~187 tys. t | **+7,5%** | eksport średnio **+23%** (7 słabych lat Brazylii) |
+| **Nikaragua** | arabika | ~105 tys. t | **+26,8%** | 0 wspólnych słabych lat z Brazylią (Nikaragua: 7 słabych lat) |
+
+Słabe lata Brazylii (spadek zbiorów > 10%): 2003, 2005, 2007, 2009, 2017, 2019, 2021 — często co 2 lata.
+
+Dashboard liczy top 3 z niższym progiem (≥ 1 tys. t/rok), więc pokazuje też małe kraje, np. Burundi (~17 tys. t). Taka skala jest za mała dla hurtowni, dlatego w rekomendacji stosujemy próg 50 tys. t.
 
 ### 9.2 Rekomendacje operacyjne
 
-1. Traktować K10 jako pierwsze sito listy dostawców, a K1 jako warunek skali.
-2. Porównywać K3 kraju z ceną światową przed negocjacjami (czy nie przepłacamy przez pośrednika).
-3. Nie opierać wyboru wyłącznie na pogodzie krajowej — w tym modelu jest zbyt gruba.
-4. Po wyborze krajów: kontakty z eksporterami, próbki do palarni, warunki dostaw (poza zakresem tej analizy).
+1. Zawrzeć **stały mały kontrakt** w Etiopii lub Nikaragui już teraz, żeby relacja z dostawcą istniała przed słabym rokiem.
+2. Traktować K10 jako pierwsze sito listy dostawców, a K1 jako warunek skali.
+3. Porównywać K3 kraju z ceną światową przed negocjacjami (czy nie przepłacamy przez pośrednika).
+4. Śledzić zbiory Brazylii i planować zakupy zapasowe z wyprzedzeniem (słabe lata często co 2 lata).
+5. Nie opierać wyboru wyłącznie na pogodzie krajowej — w tym modelu jest zbyt gruba.
+6. Po wyborze krajów: kontakty z eksporterami, próbki do palarni, warunki dostaw (poza zakresem tej analizy).
 
 ## 10. Ograniczenia — czego dashboard jeszcze nie rozstrzyga
 
@@ -166,8 +180,16 @@ Kryterium: sensowny wolumen + ≥ 3 lata słabych zbiorów + najlepsza odpornoś
 - Wartość za kg to średnia z handlu międzynarodowego, nie oferta „z dostawą do Polski”.
 - **Reeksporterzy** (np. USA, czasem kraje UE) dokładają marżę i koszty przeładunku — kawa „z USA” bywa droższa niż z kraju plantacji, mimo że ziarno stamtąd nie pochodzi.
 - Ryzyko polityczne, lokalna susza czy strajk w porcie nie mieszczą się w naszych KPI — K10 łapie tylko historię wolumenu.
+- **K10 z małej próby:** Etiopia i Kolumbia mają tylko 3 słabe lata; porównanie z latami słabych zbiorów Brazylii opiera się na 7 latach.
 
-**Warto dokleić w kolejnym etapie (opcjonalnie):** lead time i koszt frachtu, ścieżka handlu (plantator vs reeksporter), cupping/jakość pod palarnię, scenariusz jednoczesnego słabego roku u kilku dużych eksporterów.
+**Dalsze kroki, gdyby projekt był kontynuowany:**
+
+- import do Polski i UE (Eurostat Comext) — skąd i po ile realnie kupuje polski rynek, także jako kontrola danych FAO,
+- koszt i czas dostawy (fracht, lead time) jako nowe KPI,
+- osobna analiza robusty: Wietnam i Indonezja mają za mało słabych lat do K10, a Uganda ma słabe K10 (−12,9%),
+- pogoda dla regionów upraw zamiast średniej kraju (ponowny test H3),
+- scenariusz jednoczesnego słabego roku u kilku dużych eksporterów; prognozy zbiorów (USDA) jako wczesne ostrzeżenie,
+- po stronie hurtowni: kontakt z eksporterami w Etiopii i Nikaragui, próbki i cupping, mały kontrakt testowy.
 
 ## 11. Technologie
 
@@ -179,4 +201,4 @@ Kryterium: sensowny wolumen + ≥ 3 lata słabych zbiorów + najlepsza odpornoś
 
 ## 12. Podsumowanie
 
-Projekt doprowadził od opisu problemu hurtowni do **działającego dashboardu** i **listy trzech krajów** opartych o odporność eksportu (K10) oraz skalę dostaw. Hipoteza H1 potwierdziła sens takiego kryterium; H2 i H3 pokazały, czego nie wolno przeceniać (samej ceny oraz pogody krajowej). Dane, KPI i wizualizacje są spięte w jednym modelu SQLite i jednym stosie Python — liczby w raporcie i na dashboardzie są zgodne.
+Projekt doprowadził od opisu problemu hurtowni do **działającego dashboardu** i **listy krajów bazowych (Brazylia, Kolumbia) i zapasowych (Etiopia, Nikaragua)** opartej o odporność eksportu (K10), skalę dostaw i inny rytm zbiorów niż u liderów. Hipoteza H1 potwierdziła sens takiego kryterium; H2 i H3 pokazały, czego nie wolno przeceniać (samej ceny oraz pogody krajowej). Dane, KPI i wizualizacje są spięte w jednym modelu SQLite i jednym stosie Python — liczby w raporcie i na dashboardzie są zgodne.
